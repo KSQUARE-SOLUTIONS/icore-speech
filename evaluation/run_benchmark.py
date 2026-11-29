@@ -3,6 +3,8 @@
 Usage:
     uv run --group dev python -m evaluation.run_benchmark \
         --manifest evaluation/manifest.csv --models large-v3-turbo small
+    uv run --group dev python -m evaluation.run_benchmark --engine mlx \
+        --manifest evaluation/manifest.csv --models mlx-community/whisper-large-v3-mlx
 
 manifest.csv columns: audio_path,reference
   audio_path  path relative to the manifest file
@@ -21,7 +23,7 @@ from pathlib import Path
 import jiwer
 
 from app.config import Settings
-from app.stt.engine import SttEngine
+from app.stt import build_stt_engine, resolve_stt_engine
 from app.text.arabic_normalizer import clean_whitespace, normalize_arabic
 
 RESULTS_DIR = Path(__file__).parent / "results"
@@ -45,7 +47,9 @@ def error_rates(references: list[str], hypotheses: list[str]) -> dict[str, float
 
 
 def benchmark(model: str, clips: list[tuple[Path, str]], language: str, base: Settings, prompt: str | None = None) -> dict:
-    engine = SttEngine(base.model_copy(update={"stt_model": model}))
+    # The model name is a faster-whisper size ("large-v3") or an MLX repo, depending on the engine.
+    model_setting = "stt_mlx_model" if resolve_stt_engine(base.stt_engine) == "mlx" else "stt_model"
+    engine = build_stt_engine(base.model_copy(update={model_setting: model}))
     load_started = time.perf_counter()
     engine.load()
     load_seconds = time.perf_counter() - load_started
@@ -61,6 +65,7 @@ def benchmark(model: str, clips: list[tuple[Path, str]], language: str, base: Se
                      "audio_seconds": result.audio_seconds, "processing_ms": result.processing_ms})
 
     summary = {
+        "engine": engine.name,
         "model": f"{model} +prompt" if prompt else model,
         "clips": len(clips),
         **error_rates([r for _, r in clips], hypotheses),
@@ -76,12 +81,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--models", nargs="+", default=["large-v3-turbo"])
+    parser.add_argument("--engine", choices=["auto", "mlx", "faster-whisper"], help="default: ICORE_STT_ENGINE")
     parser.add_argument("--language", default="ar")
     parser.add_argument("--prompt", help="initial_prompt passed to Whisper, e.g. a sentence in Egyptian dialect")
     args = parser.parse_args()
 
     clips = read_manifest(args.manifest)
     base = Settings()
+    if args.engine:
+        base = base.model_copy(update={"stt_engine": args.engine})
     runs = [benchmark(model, clips, args.language, base, args.prompt) for model in args.models]
 
     RESULTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -100,9 +108,9 @@ def main() -> None:
         writer.writeheader()
         writer.writerows(summaries)
 
-    print(f"\n{'model':<24}{'clips':>6}{'WER raw':>10}{'WER norm':>10}{'CER norm':>10}{'RTF':>7}{'p50 ms':>9}")
+    print(f"\n{'engine':<16}{'model':<44}{'clips':>6}{'WER raw':>10}{'WER norm':>10}{'CER norm':>10}{'RTF':>7}{'p50 ms':>9}")
     for s in summaries:
-        print(f"{s['model']:<24}{s['clips']:>6}{s['wer_raw']:>10.1%}{s['wer_normalized']:>10.1%}"
+        print(f"{s['engine']:<16}{s['model']:<44}{s['clips']:>6}{s['wer_raw']:>10.1%}{s['wer_normalized']:>10.1%}"
               f"{s['cer_normalized']:>10.1%}{s['rtf']:>7.2f}{s['latency_p50_ms']:>9.0f}")
     print(f"\nDetail:  {detail_path}\nSummary: {summary_path}")
 

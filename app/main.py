@@ -19,6 +19,7 @@ from app.dependencies import get_stt, get_tts
 from app.pronunciations.router import router as pronunciations_router
 from app.pronunciations.store import PronunciationStore
 from app.security.auth import require_token
+from app.stt import build_stt_engine
 from app.stt.engine import SttEngine
 from app.text.addressee import Addressee, mark_addressee
 from app.text.egyptian_spelling import egyptian_spelling
@@ -39,7 +40,7 @@ STATIC_DIR = PROJECT_ROOT / "app" / "static"
 async def lifespan(app: FastAPI):
     # Honour a test override so tests never read the developer's .env (e.g. preload_models=true).
     settings = app.dependency_overrides.get(get_settings, get_settings)()
-    app.state.stt = SttEngine(settings)
+    app.state.stt = build_stt_engine(settings)
     app.state.tts = build_tts_engine(settings)
     app.state.clip_store = ClipStore(settings.evaluation_dir, settings.collection_sample_rate)
     app.state.voice_store = VoiceStore(settings.voices_dir)
@@ -105,13 +106,12 @@ def collection_page() -> FileResponse:
 
 @app.get("/health")
 def health(
-    settings: Annotated[Settings, Depends(get_settings)],
     stt: Annotated[SttEngine, Depends(get_stt)],
     tts: Annotated[TtsEngine, Depends(get_tts)],
 ) -> dict:
     return {
         "status": "ok",
-        "stt": {"model": stt.model_name, "device": settings.stt_device, "loaded": stt.is_loaded},
+        "stt": {"engine": stt.name, "model": stt.model_name, "device": stt.device, "loaded": stt.is_loaded},
         "tts": {"engine": tts.name, "loaded": tts.is_loaded},
     }
 

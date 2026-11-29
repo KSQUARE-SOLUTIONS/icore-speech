@@ -21,7 +21,16 @@ class Settings(BaseSettings):
 
     # Benchmark on 50 Egyptian clips (Oct 2026): large-v3 + dialect prompt was most accurate
     # (WER 23% vs 38% for large-v3-turbo + prompt) but ~2.2x slower than real time on an M1 CPU.
+    # auto: Apple GPU (MLX) on an Apple Silicon Mac with the mlx extra, else faster-whisper.
+    stt_engine: Literal["auto", "mlx", "faster-whisper"] = "auto"
+    # faster-whisper model (CPU/CUDA path).
     stt_model: str = "large-v3"
+    # MLX model (Apple-GPU path): a Hugging Face repo or a local folder. Benchmark (Nov 2026, same 50
+    # clips, M1 Pro): large-v3 8-bit + beam 3 matched CPU large-v3 accuracy (WER 23.6% vs 23.3%,
+    # CER 8.6% vs 8.8%) at p50 1.5 s instead of 9.0 s; fp16 was slower and no more accurate;
+    # greedy (beam 1) fell to 30.5% and drifted to MSA. See evaluation/stt-apple-gpu.md.
+    stt_mlx_model: str = "mlx-community/whisper-large-v3-mlx-8bit"
+    stt_mlx_beam_size: int = 3
     stt_device: Literal["cpu", "cuda", "auto"] = "cpu"
     stt_compute_type: str = "int8"
     stt_cpu_threads: int = 0

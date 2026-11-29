@@ -2,7 +2,9 @@
 
 Self-hosted speech service for IcoreSoft projects:
 
-- **Speech → text** (`POST /v1/transcribe`) with [faster-whisper](https://github.com/SYSTRAN/faster-whisper), Arabic first.
+- **Speech → text** (`POST /v1/transcribe`) with Whisper large-v3, Arabic first: on the Apple GPU through
+  [mlx-whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper) on a Mac, with
+  [faster-whisper](https://github.com/SYSTRAN/faster-whisper) (CPU/CUDA) everywhere else.
 - **Text → speech** (`POST /v1/speak`) with [VoiceTut-TTS](https://huggingface.co/mohammedaly22/VoiceTut-TTS) (Egyptian Arabic, voice cloning). Chatterbox and Piper remain as alternative engines.
 
 The same code runs on a Mac and on a server; only `.env` changes. Released under the [Apache License 2.0](LICENSE).
@@ -10,7 +12,7 @@ The same code runs on a Mac and on a server; only `.env` changes. Released under
 ## Run locally (macOS, Apple Silicon)
 
 ```bash
-uv sync --extra voicetut     # Python 3.12 + dependencies + the default TTS engine
+uv sync --extra voicetut --extra mlx   # Python 3.12 + dependencies + default TTS + Apple-GPU STT
 cp .env.example .env         # then set ICORE_API_TOKEN
 bin/install-command          # once: adds the `icore-speech` command to ~/.local/bin
 icore-speech                 # starts the server and opens the page (Ctrl+C stops it)
@@ -25,6 +27,20 @@ and **الأصوات** (clone a new voice from a 10–30 s recording, list and d
 token once under الإعدادات. Use Chrome or Safari for the microphone.
 Models download on first use into `models/` (Whisper `large-v3` ≈ 3.1 GB, VoiceTut ≈ 2.5 GB plus
 its audio tokenizer ≈ 0.8 GB).
+
+### Speech-to-text engines
+
+| `ICORE_STT_ENGINE` | Runs on | Model (default) | Same 50 Egyptian clips: WER / CER, p50 latency | RAM (steady / peak) |
+| --- | --- | --- | --- | --- |
+| `auto` (default) | `mlx` on an Apple Silicon Mac with `--extra mlx`, else `faster-whisper` | | | |
+| `mlx` | Apple GPU (Metal) | `mlx-community/whisper-large-v3-mlx-8bit`, beam 3 | 23.6% / 8.6%, **1.5 s** | 2.2 / 3.2 GB |
+| `faster-whisper` | CPU (or CUDA) | `large-v3` int8, beam 5 | 23.3% / 8.8%, 9.0 s | 2.6 / 3.5 GB |
+
+An 8 s Egyptian sentence with English words ("سيشن", "البوكينج", "البي آر") takes ≈ 2.4 s on `mlx`
+and ≈ 10 s on the CPU, with the same text. faster-whisper's CTranslate2 has no Apple-GPU backend,
+which is why the CPU path cannot use the M1's GPU. mlx-whisper itself only decodes greedily; greedy
+lost the dialect (WER 30.5%, "نحن نريد" for "إحنا عايزين"), so `app/stt/mlx_beam.py` adds beam search.
+Full numbers and method: [evaluation/stt-apple-gpu.md](evaluation/stt-apple-gpu.md).
 
 ### Text-to-speech engines
 
@@ -164,7 +180,7 @@ does not.
 
 ## Licences to know
 
-- faster-whisper, Whisper weights, Chatterbox, Silero VAD: MIT.
+- faster-whisper, mlx-whisper, Whisper weights, Chatterbox, Silero VAD: MIT. MLX: MIT.
 - OmniVoice and voicetut-tts (the VoiceTut engine): Apache-2.0. VoiceTut was trained on YouTube
   podcast audio: review the data rights before selling it.
 - Piper engine (`piper-tts`): GPL-3.0-or-later, opt-in extra (see Licence).

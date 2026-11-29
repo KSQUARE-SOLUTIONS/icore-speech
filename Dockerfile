@@ -16,6 +16,6 @@ COPY app ./app
 RUN useradd --create-home --uid 10001 speech && mkdir -p /app/models && chown speech /app/models
 USER speech
 
-ENV ICORE_MODELS_DIR=/app/models ICORE_STT_DEVICE=cpu ICORE_TTS_ENGINE=piper ICORE_PRELOAD_MODELS=true
+ENV ICORE_MODELS_DIR=/app/models ICORE_STT_ENGINE=faster-whisper ICORE_STT_DEVICE=cpu ICORE_TTS_ENGINE=piper ICORE_PRELOAD_MODELS=true
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
