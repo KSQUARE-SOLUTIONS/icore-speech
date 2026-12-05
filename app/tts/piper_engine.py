@@ -65,7 +65,12 @@ class PiperEngine:
             return self._voices[voice_id]
         with self._lock:
             if voice_id not in self._voices:
-                from piper import PiperVoice
+                try:
+                    from piper import PiperVoice
+                except ImportError as error:
+                    raise RuntimeError(
+                        "The Piper engine is optional (GPL-3.0): install it with `uv sync --extra piper`."
+                    ) from error
 
                 model_path = self._download(voice_id)
                 self._voices[voice_id] = PiperVoice.load(str(model_path))

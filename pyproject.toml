@@ -2,6 +2,8 @@
 name = "icore-speech"
 version = "0.1.0"
 description = "Icore Speech Engine: self-hosted speech-to-text and text-to-speech service"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi>=0.115",
@@ -11,7 +13,6 @@ dependencies = [
     "faster-whisper>=1.2.1",
     # faster-whisper 1.2.1 passes `metadata_errors` to av.open(), which newer PyAV removed.
     "av>=12,<16",
-    "piper-tts>=1.8.0",
     "soundfile>=0.12",
     "numpy>=1.26,<2",
 ]
@@ -21,6 +22,8 @@ dependencies = [
 chatterbox = ["chatterbox-tts>=0.1.7", "setuptools<81"]
 # Default TTS. OmniVoice needs newer torch/transformers than Chatterbox, so the two extras conflict.
 voicetut = ["omnivoice>=0.2.1", "voicetut-tts>=0.1.1"]
+# Piper is GPL-3.0-or-later, so it is opt-in: the Apache-2.0 code above does not depend on it.
+piper = ["piper-tts>=1.8.0"]
 eval = ["jiwer>=3.0"]
 
 [dependency-groups]
