@@ -149,10 +149,19 @@ On an NVIDIA server set `ICORE_STT_DEVICE=cuda`, `ICORE_STT_COMPUTE_TYPE=float16
 `ICORE_CHATTERBOX_DEVICE=cuda` (needs a CUDA base image). Start on CPU and add a GPU only when the
 benchmark shows it is needed.
 
+## Licence
+
+The code in this repository is released under the [MIT License](LICENSE), © 2026 IcoreSoft.
+It covers this repository's own code only. The libraries it installs and the model weights it
+downloads keep their own licences, listed below.
+
 ## Licences to know
 
 - faster-whisper, Whisper weights, Chatterbox, Silero VAD: MIT.
-- Piper engine: GPL-3.0 (fine for a server we run; not for code we ship to clients).
+- OmniVoice and voicetut-tts (the VoiceTut engine): Apache-2.0.
+- Piper engine (`piper-tts`): GPL-3.0-or-later. It is a core dependency, so a build that
+  installs it, such as the Docker image, is a combined work: distributing that build to others
+  falls under GPL-3.0. Running it as a server you operate does not.
 - Piper Arabic voice `ar_JO-kareem`: its training data has **no published licence**. Local testing only;
   use Chatterbox in production.
 - Chatterbox adds an inaudible Perth watermark to every generated file.
