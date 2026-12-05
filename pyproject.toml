@@ -24,6 +24,9 @@ chatterbox = ["chatterbox-tts>=0.1.7", "setuptools<81"]
 voicetut = ["omnivoice>=0.2.1", "voicetut-tts>=0.1.1"]
 # Piper is GPL-3.0-or-later, so it is opt-in: the Apache-2.0 code above does not depend on it.
 piper = ["piper-tts>=1.8.0"]
+# Apple-GPU speech-to-text (ICORE_STT_ENGINE=mlx). faster-whisper's CTranslate2 has no Metal backend,
+# so without this extra STT runs on the CPU on a Mac. Pinned: app/stt/mlx_beam.py patches its decoder.
+mlx = ["mlx-whisper==0.4.3; sys_platform == 'darwin' and platform_machine == 'arm64'"]
 eval = ["jiwer>=3.0"]
 
 [dependency-groups]

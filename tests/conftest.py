@@ -14,7 +14,9 @@ TOKEN = "test-token"
 
 
 class FakeSttEngine:
+    name = "fake-engine"
     model_name = "fake-whisper"
+    device = "cpu"
     is_loaded = True
 
     def __init__(self):

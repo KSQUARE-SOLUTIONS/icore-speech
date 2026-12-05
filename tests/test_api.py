@@ -4,7 +4,7 @@ from tests.conftest import wav_bytes
 def test_health_needs_no_token(client):
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json()["stt"]["model"] == "fake-whisper"
+    assert response.json()["stt"] == {"engine": "fake-engine", "model": "fake-whisper", "device": "cpu", "loaded": True}
 
 
 def test_v1_routes_reject_missing_or_wrong_token(client):
