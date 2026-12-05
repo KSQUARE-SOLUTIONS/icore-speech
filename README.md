@@ -5,7 +5,7 @@ Self-hosted speech service for IcoreSoft projects:
 - **Speech → text** (`POST /v1/transcribe`) with [faster-whisper](https://github.com/SYSTRAN/faster-whisper), Arabic first.
 - **Text → speech** (`POST /v1/speak`) with [VoiceTut-TTS](https://huggingface.co/mohammedaly22/VoiceTut-TTS) (Egyptian Arabic, voice cloning). Chatterbox and Piper remain as alternative engines.
 
-The same code runs on a Mac and on a server; only `.env` changes. Plan and decisions: *Icore Speech Engine — خطة STT + TTS* (Claude Docs).
+The same code runs on a Mac and on a server; only `.env` changes. Released under the [Apache License 2.0](LICENSE).
 
 ## Run locally (macOS, Apple Silicon)
 
@@ -32,7 +32,7 @@ its audio tokenizer ≈ 0.8 GB).
 | --- | --- | --- | --- |
 | `voicetut` (default) | `uv sync --extra voicetut` | Read 5/5 colloquial sentences correctly; 3 sounded natural | ≈ 15–20 s |
 | `chatterbox` (+ `ICORE_CHATTERBOX_T3_REPO=NAMAA-Space/NAMAA-Egyptian-TTS`) | `uv sync --extra chatterbox` | Garbled colloquial words even with respelling | ≈ 40–60 s |
-| `piper` | base install | Jordanian/MSA voice, robotic | < 1 s |
+| `piper` | `uv sync --extra piper` (GPL-3.0, opt-in) | Jordanian/MSA voice, robotic | < 1 s |
 
 **VoiceTut needs a GPU.** On the M1 Pro CPU alone (no MPS) one 4 s sentence took 171 s, so a
 CPU-only server can run speech-to-text but not this voice. Deployment is on hold (Oct 2026): run
@@ -140,7 +140,7 @@ always returns the raw transcript.
 ## Server
 
 ```bash
-docker build -t icore-speech .                                  # CPU, Piper
+docker build -t icore-speech .                                  # CPU, Piper (GPL-3.0, see Licence)
 docker build -t icore-speech --build-arg EXTRAS="--extra chatterbox" .
 docker run -p 8000:8000 --env-file .env -v icore-models:/app/models icore-speech
 ```
@@ -149,10 +149,25 @@ On an NVIDIA server set `ICORE_STT_DEVICE=cuda`, `ICORE_STT_COMPUTE_TYPE=float16
 `ICORE_CHATTERBOX_DEVICE=cuda` (needs a CUDA base image). Start on CPU and add a GPU only when the
 benchmark shows it is needed.
 
+## Licence
+
+The code in this repository is released under the [Apache License 2.0](LICENSE), © 2026 IcoreSoft
+(see [NOTICE](NOTICE)). It covers this repository's own code only: the libraries it installs and the
+model weights it downloads keep their own licences, listed below.
+
+The default install has no GPL dependency. Piper is GPL-3.0-or-later, so it is an opt-in extra
+(`uv sync --extra piper`); a build that installs it, such as the default Docker image, is a combined
+work, and distributing that build to others falls under GPL-3.0. Running it as a server you operate
+does not.
+
+**Voice cloning.** Clone a voice only with the consent of the person it belongs to.
+
 ## Licences to know
 
 - faster-whisper, Whisper weights, Chatterbox, Silero VAD: MIT.
-- Piper engine: GPL-3.0 (fine for a server we run; not for code we ship to clients).
+- OmniVoice and voicetut-tts (the VoiceTut engine): Apache-2.0. VoiceTut was trained on YouTube
+  podcast audio: review the data rights before selling it.
+- Piper engine (`piper-tts`): GPL-3.0-or-later, opt-in extra (see Licence).
 - Piper Arabic voice `ar_JO-kareem`: its training data has **no published licence**. Local testing only;
   use Chatterbox in production.
 - Chatterbox adds an inaudible Perth watermark to every generated file.
